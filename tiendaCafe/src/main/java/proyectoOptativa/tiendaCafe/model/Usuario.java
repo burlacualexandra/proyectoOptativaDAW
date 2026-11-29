@@ -10,6 +10,7 @@ public class Usuario {
     private String direccionEnvio;
     private Rol rol;
     private LocalDate fechaAlta;
+    private String password;
 
     public Usuario() {
     }
@@ -78,5 +79,13 @@ public class Usuario {
 
     public void setFechaAlta(LocalDate fechaAlta) {
         this.fechaAlta = fechaAlta;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 }
