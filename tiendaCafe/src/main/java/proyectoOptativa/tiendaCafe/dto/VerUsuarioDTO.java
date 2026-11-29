@@ -1,5 +1,7 @@
 package proyectoOptativa.tiendaCafe.dto;
 
+import proyectoOptativa.tiendaCafe.model.Rol;
+
 import java.time.LocalDate;
 
 public class VerUsuarioDTO {
@@ -7,6 +9,7 @@ public class VerUsuarioDTO {
     private String nombre;
     private String direccionEnvio;
     private LocalDate fechaAlta;
+    private Rol rol;
 
     public VerUsuarioDTO() {
     }
@@ -48,5 +51,13 @@ public class VerUsuarioDTO {
 
     public void setFechaAlta(LocalDate fechaAlta) {
         this.fechaAlta = fechaAlta;
+    }
+
+    public Rol getRol() {
+        return rol;
+    }
+
+    public void setRol(Rol rol) {
+        this.rol = rol;
     }
 }
