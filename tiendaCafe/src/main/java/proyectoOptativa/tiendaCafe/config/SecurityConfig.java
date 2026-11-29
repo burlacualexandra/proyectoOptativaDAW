@@ -31,10 +31,12 @@ import proyectoOptativa.tiendaCafe.security.JwtAuthenticationFilter;
                     .sessionManagement(session -> session
                             .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                     .authorizeHttpRequests(auth -> auth
+                            .requestMatchers("/error").permitAll()
                             .requestMatchers("/api/auth/registro", "/api/auth/login").permitAll()
                             .requestMatchers("/api/admin/**").hasRole("ADMIN")
                             .anyRequest().authenticated()
                     )
+
                     .exceptionHandling(exception -> exception
                             .authenticationEntryPoint(((request, response, authException) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED))))
                     .formLogin(form -> form.disable())
