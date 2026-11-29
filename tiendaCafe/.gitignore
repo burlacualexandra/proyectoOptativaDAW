@@ -31,3 +31,5 @@ build/
 
 ### VS Code ###
 .vscode/
+#configuracion local y claves privadas
+src/main/resources/application.properties
