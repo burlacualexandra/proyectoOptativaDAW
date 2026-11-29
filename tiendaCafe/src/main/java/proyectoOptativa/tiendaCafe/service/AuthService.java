@@ -1,6 +1,8 @@
 package proyectoOptativa.tiendaCafe.service;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import proyectoOptativa.tiendaCafe.dto.AuthResponseDTO;
 import proyectoOptativa.tiendaCafe.dto.LoginDTO;
@@ -9,18 +11,21 @@ import proyectoOptativa.tiendaCafe.exception.ConflictoException;
 import proyectoOptativa.tiendaCafe.exception.NoAutenticadoException;
 import proyectoOptativa.tiendaCafe.model.Rol;
 import proyectoOptativa.tiendaCafe.model.Usuario;
+import proyectoOptativa.tiendaCafe.security.JwtService;
 
 @Service
 public class AuthService {
     private final UsuarioService usuarioService;
+    private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     // para que pueda encontrar en el properties del proyecto
     @Value("${tienda.admins}")
     private String[] admins;
 
-    public AuthService(UsuarioService usuarioService) {
+    public AuthService(UsuarioService usuarioService, JwtService jwtService) {
         this.usuarioService = usuarioService;
+        this.jwtService = jwtService;
     }
     public AuthResponseDTO registrar(RegistroDTO registroDTO) {
         if (usuarioService.existePorEmail(registroDTO.getEmail())) {
@@ -35,17 +40,18 @@ public class AuthService {
 
         usuarioService.guardar(usuario);
 
-        String token = "TOKEN_PROVISIONAL";
+        String token = jwtService.generarToken(usuario.getEmail(), usuario.getRol().name());
         return new AuthResponseDTO(token, usuario.getRol());
     }
 
     public AuthResponseDTO login(LoginDTO loginDTO) {
         Usuario usuario = usuarioService.buscarPorEmail(loginDTO.getEmail())
-                .orElseThrow(() -> new NoAutenticadoException("Credenciales o incorrectas"));
+                .orElseThrow(() -> new NoAutenticadoException("Credenciales incorrectas"));
         if (!passwordEncoder.matches(loginDTO.getPassword(), usuario.getPassword())) {
             throw new NoAutenticadoException("Credenciales incorrectas");
         }
-        String token = "TOKEN_PROVISIONAL";
+
+        String token = jwtService.generarToken(usuario.getEmail(), usuario.getRol().name());
         return new AuthResponseDTO(token, usuario.getRol());
     }
 
