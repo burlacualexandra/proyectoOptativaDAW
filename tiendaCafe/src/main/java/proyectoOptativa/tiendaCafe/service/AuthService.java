@@ -17,15 +17,16 @@ import proyectoOptativa.tiendaCafe.security.JwtService;
 public class AuthService {
     private final UsuarioService usuarioService;
     private final JwtService jwtService;
-    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder;
 
     // para que pueda encontrar en el properties del proyecto
     @Value("${tienda.admins}")
     private String[] admins;
 
-    public AuthService(UsuarioService usuarioService, JwtService jwtService) {
+    public AuthService(UsuarioService usuarioService, JwtService jwtService, PasswordEncoder passwordEncoder) {
         this.usuarioService = usuarioService;
         this.jwtService = jwtService;
+        this.passwordEncoder = passwordEncoder;
     }
     public AuthResponseDTO registrar(RegistroDTO registroDTO) {
         if (usuarioService.existePorEmail(registroDTO.getEmail())) {
