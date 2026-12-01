@@ -25,8 +25,10 @@ public class CarritoService {
 
     @Value("${tienda.carrito.max-unidades-por-producto}")
     private int maxUnidades;
+
     @Value("${tienda.envio.coste}")
     private BigDecimal costeEnvio;
+
     @Value("${tienda.envio.gratis-desde}")
     private BigDecimal envioGratisDesde;
 
@@ -51,9 +53,15 @@ public class CarritoService {
         return carrito;
     }
 
+    public List<LineaPedido> obtenerLineas(){
+        Carrito carrito = obtenerCarrito();
+        return carrito.getLineaPedido();
+    }
+
     // ver el carrito
     public VerCarritoDTO verCarrito(){
         Carrito carrito = obtenerCarrito();
+
         List<LineaCarritoDTO> lineas = new ArrayList<>();
         List <String> avisos = new ArrayList<>();
 
@@ -205,7 +213,7 @@ public class CarritoService {
     }
 
     //calcular envio
-    private BigDecimal calcularCosteEnvio(BigDecimal subtotal) {
+    public BigDecimal calcularCosteEnvio(BigDecimal subtotal) {
         if(subtotal.compareTo(BigDecimal.ZERO) == 0){
             return BigDecimal.ZERO;
         }
