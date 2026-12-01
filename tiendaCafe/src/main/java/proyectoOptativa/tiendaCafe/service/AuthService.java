@@ -9,6 +9,7 @@ import proyectoOptativa.tiendaCafe.dto.LoginDTO;
 import proyectoOptativa.tiendaCafe.dto.RegistroDTO;
 import proyectoOptativa.tiendaCafe.exception.ConflictoException;
 import proyectoOptativa.tiendaCafe.exception.NoAutenticadoException;
+import proyectoOptativa.tiendaCafe.exception.SolicitudInvalidaException;
 import proyectoOptativa.tiendaCafe.model.Rol;
 import proyectoOptativa.tiendaCafe.model.Usuario;
 import proyectoOptativa.tiendaCafe.security.JwtService;
@@ -29,6 +30,9 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
     }
     public AuthResponseDTO registrar(RegistroDTO registroDTO) {
+        if(registroDTO.getPassword() == null || registroDTO.getPassword().isBlank()) {
+            throw new SolicitudInvalidaException("La contraseña es obligatoria");
+        }
         if (usuarioService.existePorEmail(registroDTO.getEmail())) {
             throw new ConflictoException("El email ya existe");
         }

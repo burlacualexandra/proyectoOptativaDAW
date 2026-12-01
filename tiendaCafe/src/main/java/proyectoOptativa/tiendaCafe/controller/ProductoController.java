@@ -14,8 +14,11 @@ import java.util.List;
 
 @RestController
 public class ProductoController {
-    @Autowired
-    private ProductoService productoService;
+    private final ProductoService productoService;
+
+    public ProductoController(ProductoService productoService) {
+        this.productoService = productoService;
+    }
 
     //con filtros
     @GetMapping("/api/productos")
@@ -42,9 +45,6 @@ public class ProductoController {
     @GetMapping("/api/productos/{id}")
     public ResponseEntity<Object> verDetallesProductos(@PathVariable Integer id){
         Producto producto = productoService.verDetallesProducto(id);
-        if(producto == null){
-            return ResponseEntity.notFound().build();
-        }
         return ResponseEntity.ok(producto);
     }
 
@@ -66,9 +66,6 @@ public class ProductoController {
     @PostMapping("/api/admin/productos")
     public ResponseEntity<Object> crearProducto(@RequestBody ProductoCrearDTO producto){
         Producto productoNuevo = productoService.crearProducto(producto);
-        if(productoNuevo == null){
-            return ResponseEntity.badRequest().build();
-        }
         return ResponseEntity.status(HttpStatus.CREATED).body(productoNuevo);
     }
 
@@ -77,50 +74,29 @@ public class ProductoController {
     public ResponseEntity<Object> modificarProducto(@PathVariable int id,
                                                     @RequestBody ProductoCrearDTO producto){
 
-        Producto existe =  productoService.verDetallesProducto(id);
-        if(existe == null){ //kitar cuando tengamos excepciones
-            return ResponseEntity.notFound().build();
-        }
         Producto productoActualizado = productoService.actualizarProducto(producto, id);
-
-        if(productoActualizado == null){
-            return ResponseEntity.badRequest().build();
-        }
         return ResponseEntity.ok(productoActualizado);
     }
 
-    //borrar un producto
+    //eliminar un producto
     @DeleteMapping("/api/admin/productos/{id}")
     public ResponseEntity<Object> eliminarProducto(@PathVariable int id){
-        Boolean productoRetirado = productoService.retirarProducto(id);
-        if(!productoRetirado){
-            return ResponseEntity.notFound().build();
-        }
+        productoService.retirarProducto(id);
         return ResponseEntity.noContent().build();
     }
 
     //sumar o restar un stock
     @PutMapping("/api/admin/productos/{id}/stock")
     public ResponseEntity<Object> actualizarStockProducto(@PathVariable int id, @RequestBody Integer cantidad){
-        Producto producto = productoService.buscarProductoPorId(id);
-        if(producto == null){
-            return ResponseEntity.notFound().build();
-        }
 
         Integer stockActualizado = productoService.modificarStock(id, cantidad);
-        if(stockActualizado == null){
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
         return ResponseEntity.ok(stockActualizado);
     }
 
     // reactivar un producto
     @PutMapping("/api/admin/productos/{id}/reactivar")
     public ResponseEntity<Object> reactivarProducto(@PathVariable int id){
-        Boolean reactivarProducto = productoService.reactivarProducto(id);
-        if(!reactivarProducto){
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(reactivarProducto);
+        productoService.reactivarProducto(id);
+        return ResponseEntity.ok(true);
     }
 }

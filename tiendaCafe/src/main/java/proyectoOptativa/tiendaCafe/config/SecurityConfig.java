@@ -33,6 +33,11 @@ import proyectoOptativa.tiendaCafe.security.JwtAuthenticationFilter;
                     .authorizeHttpRequests(auth -> auth
                             .requestMatchers("/error").permitAll()
                             .requestMatchers("/api/auth/registro", "/api/auth/login").permitAll()
+                            .requestMatchers("/api/productos",
+                                    "/api/productos/**",
+                                    "/api/categorias",
+                                    "/api/categorias/**"
+                            ).permitAll()
                             .requestMatchers("/api/admin/**").hasRole("ADMIN")
                             .anyRequest().authenticated()
                     )

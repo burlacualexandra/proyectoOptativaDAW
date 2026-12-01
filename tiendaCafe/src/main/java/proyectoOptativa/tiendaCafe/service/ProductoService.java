@@ -3,6 +3,9 @@ package proyectoOptativa.tiendaCafe.service;
 import org.springframework.stereotype.Service;
 import proyectoOptativa.tiendaCafe.dto.ProductoCrearDTO;
 import proyectoOptativa.tiendaCafe.dto.ProductoFiltroDTO;
+import proyectoOptativa.tiendaCafe.exception.ConflictoException;
+import proyectoOptativa.tiendaCafe.exception.RecursoNoEncontradoException;
+import proyectoOptativa.tiendaCafe.exception.SolicitudInvalidaException;
 import proyectoOptativa.tiendaCafe.model.Producto;
 import proyectoOptativa.tiendaCafe.model.TipoProducto;
 
@@ -82,12 +85,10 @@ public class ProductoService {
     // ver los detalles de un producto activo
    public Producto verDetallesProducto(Integer id) {
         Producto encontrado = buscarProductoPorId(id);
-        if (encontrado == null) {
-            return null;
+        if (encontrado == null || !encontrado.isActivo()) {
+          throw new RecursoNoEncontradoException("Producto no encontrado");
         }
-        if(!encontrado.isActivo()){
-            return null;
-        }
+
         return encontrado;
 
     }
@@ -112,25 +113,28 @@ public class ProductoService {
     public Producto crearProducto(ProductoCrearDTO producto) {
 
         if(producto.getNombre() == null || producto.getNombre().isBlank()){
-            return null;
+            throw new SolicitudInvalidaException("El nombre del producto es obligatorio");
         }
 
         if(producto.getTipoProducto() == null){
-            return null;
+            throw new SolicitudInvalidaException("El tipo del producto es obligatorio");
+
         }
         if(producto.getCategoriaId() == null || !categoriaService.existeCategoria(producto.getCategoriaId())) {
-            return null;
-        }
+            throw new SolicitudInvalidaException("La categoría del producto es obligatoria o no existe");
 
+        }
 
         if(producto.getPrecio() == null || producto.getPrecio().compareTo(BigDecimal.ZERO) <= 0){
-            return null;
+            throw new SolicitudInvalidaException("El precio del producto tiene que ser mayor que cero");
         }
         if(producto.getStock() == null || producto.getStock() < 0){
-            return null;
+            throw new SolicitudInvalidaException("El stock del producto no puede ser negativo");
+
         }
         if(producto.getGramos() != null && producto.getGramos() <= 0){
-            return null;
+            throw new SolicitudInvalidaException("Los gramos del producto tiene que ser mayor que cero");
+
         }
 
         String skuNuevo = generarSku(producto, siguienteId);
@@ -183,32 +187,31 @@ public class ProductoService {
     //actualizar productos
     public Producto actualizarProducto(ProductoCrearDTO producto, Integer id) {
         Producto existe = verDetallesProducto(id);
-        if (existe == null) {
-            return null;
-        }
+
         if(producto.getNombre() == null || producto.getNombre().isBlank()){
-            return null;
+            throw new SolicitudInvalidaException("El nombre del producto es obligatorio");
         }
         if(producto.getTipoProducto() == null){
-            return null;
+            throw new SolicitudInvalidaException("El tipo del producto es obligatorio");
         }
         if(producto.getCategoriaId() == null || !categoriaService.existeCategoria(producto.getCategoriaId())) {
-            return null;
+            throw new SolicitudInvalidaException("La categoría del producto es obligatorio");
         }
         if(producto.getPrecio() == null || producto.getPrecio().compareTo(BigDecimal.ZERO) <= 0){
-            return null;
+            throw new SolicitudInvalidaException("El precio del producto tiene que ser mayor que cero");
         }
         if(producto.getStock() == null || producto.getStock() < 0){
-            return null;
+            throw new SolicitudInvalidaException("El stock del producto no puede ser negativo");
         }
         if(producto.getGramos() != null && producto.getGramos() <= 0){
-            return null;
+            throw new SolicitudInvalidaException("Los gramos del producto tiene que ser mayor que cero");
         }
         existe.setNombre(producto.getNombre());
         existe.setDescripcion(producto.getDescripcion());
         existe.setCategoriaId(producto.getCategoriaId());
         existe.setDestacado(producto.isDestacado());
         existe.setPrecio(producto.getPrecio());
+        existe.setFormato(producto.getFormato());
         existe.setStock(producto.getStock());
         existe.setImagenUrl(producto.getImagenUrl());
         existe.setGramos(producto.getGramos());
@@ -220,7 +223,7 @@ public class ProductoService {
     public boolean retirarProducto(Integer id) {
         Producto existe = buscarProductoPorId(id);
         if (existe == null || !existe.isActivo()) {
-            return false;
+            throw new RecursoNoEncontradoException("El producto no existe o está retirado");
         }
         existe.setActivo(false);
         return true;
@@ -229,13 +232,16 @@ public class ProductoService {
     // modificar stock
     public Integer modificarStock(Integer id, Integer cantidad) {
         Producto encontrado = buscarProductoPorId(id);
-        if (encontrado == null || cantidad == null || cantidad == 0 || !encontrado.isActivo()) {
-            return null;
+        if (encontrado == null || !encontrado.isActivo()) {
+            throw new RecursoNoEncontradoException("El producto no existe o está retirado");
+        }
+        if(cantidad == null || cantidad == 0){
+            throw new SolicitudInvalidaException("La cantidad no puede estar vacía ni cero");
         }
 
         int nuevoStock = encontrado.getStock() + cantidad;
         if(nuevoStock < 0){
-            return null;
+            throw new ConflictoException("El stock no puede ser negativo");
         }
         encontrado.setStock(nuevoStock);
         return encontrado.getStock();
@@ -245,7 +251,7 @@ public class ProductoService {
     public boolean reactivarProducto(Integer id) {
         Producto encontrado = buscarProductoPorId(id);
         if(encontrado == null || encontrado.isActivo()){
-                return false;
+            throw new RecursoNoEncontradoException("El producto no existe o ya está activo");
             }
         encontrado.setActivo(true);
         return true;
@@ -262,6 +268,9 @@ public class ProductoService {
 
     //filtros de busqueda
     public List<Producto> filtrarProductos(ProductoFiltroDTO productoFiltroDTO) {
+        if(productoFiltroDTO.getPrecioMin() != null && productoFiltroDTO.getPrecioMax() != null && productoFiltroDTO.getPrecioMin().compareTo(productoFiltroDTO.getPrecioMax()) > 0){
+            throw new SolicitudInvalidaException("El precio mínimo no puede ser superior al precio máximo");
+        }
             Comparator<Producto> comparador;
             switch(productoFiltroDTO.getOrden() == null ? "NOMBRE" : productoFiltroDTO.getOrden()){
 
@@ -284,8 +293,9 @@ public class ProductoService {
             }
 
             List<Producto> resultado = productos.stream()
+                    .filter(Producto::isActivo)
                     .filter(producto -> productoFiltroDTO.getCategoriaId() == null || producto.getCategoriaId().equals(productoFiltroDTO.getCategoriaId()))
-                    .filter(producto -> productoFiltroDTO.getQ() == null || producto.getNombre().toLowerCase().contains(productoFiltroDTO.getQ().toLowerCase()) || producto.getDescripcion().toLowerCase().contains(productoFiltroDTO.getQ().toLowerCase()))
+                    .filter(producto -> productoFiltroDTO.getQ() == null || producto.getNombre().toLowerCase().contains(productoFiltroDTO.getQ().toLowerCase()) || producto.getDescripcion() != null && producto.getDescripcion().toLowerCase().contains(productoFiltroDTO.getQ().toLowerCase()))
                     .filter(producto -> productoFiltroDTO.getPrecioMin() == null || producto.getPrecio().compareTo(productoFiltroDTO.getPrecioMin()) >= 0)
                     .filter(producto -> productoFiltroDTO.getPrecioMax() == null || producto.getPrecio().compareTo(productoFiltroDTO.getPrecioMax()) <= 0)
                     .filter(producto -> productoFiltroDTO.getSoloDisponibles() == null || !productoFiltroDTO.getSoloDisponibles() || producto.getStock() > 0)
@@ -295,8 +305,6 @@ public class ProductoService {
                     .toList();
 
         return resultado;
-
-
     }
 }
 

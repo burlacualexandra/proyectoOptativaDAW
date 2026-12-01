@@ -1,47 +1,59 @@
 package proyectoOptativa.tiendaCafe.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public class VerCarritoDTO {
-    private String nombre;
-    private BigDecimal precio;
-    private Integer cantidad;
+    private List<LineaCarritoDTO> lineas;
+    private Integer totalUnidades;
+    private BigDecimal costeEnvio;
+    private BigDecimal faltaParaEnvioGratis;
     private BigDecimal subtotal;
     private BigDecimal total;
+    private List<String> avisos;
 
-    public VerCarritoDTO() {
-    }
+    public VerCarritoDTO() {}
 
-    public VerCarritoDTO(String nombre, BigDecimal precio, Integer cantidad, BigDecimal subtotal, BigDecimal total) {
-        this.nombre = nombre;
-        this.precio = precio;
-        this.cantidad = cantidad;
+    public VerCarritoDTO(List<LineaCarritoDTO> lineas, Integer totalUnidades, BigDecimal costeEnvio, BigDecimal faltaParaEnvioGratis, BigDecimal subtotal, BigDecimal total, List<String> avisos) {
+        this.lineas = lineas;
+        this.totalUnidades = totalUnidades;
+        this.costeEnvio = costeEnvio;
+        this.faltaParaEnvioGratis = faltaParaEnvioGratis;
         this.subtotal = subtotal;
         this.total = total;
+        this.avisos = avisos;
     }
 
-    public String getNombre() {
-        return nombre;
+    public List<LineaCarritoDTO> getLineas() {
+        return lineas;
     }
 
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
+    public void setLineas(List<LineaCarritoDTO> lineas) {
+        this.lineas = lineas;
     }
 
-    public BigDecimal getPrecio() {
-        return precio;
+    public Integer getTotalUnidades() {
+        return totalUnidades;
     }
 
-    public void setPrecio(BigDecimal precio) {
-        this.precio = precio;
+    public void setTotalUnidades(Integer totalUnidades) {
+        this.totalUnidades = totalUnidades;
     }
 
-    public Integer getCantidad() {
-        return cantidad;
+    public BigDecimal getCosteEnvio() {
+        return costeEnvio;
     }
 
-    public void setCantidad(Integer cantidad) {
-        this.cantidad = cantidad;
+    public void setCosteEnvio(BigDecimal costeEnvio) {
+        this.costeEnvio = costeEnvio;
+    }
+
+    public BigDecimal getFaltaParaEnvioGratis() {
+        return faltaParaEnvioGratis;
+    }
+
+    public void setFaltaParaEnvioGratis(BigDecimal faltaParaEnvioGratis) {
+        this.faltaParaEnvioGratis = faltaParaEnvioGratis;
     }
 
     public BigDecimal getSubtotal() {
@@ -59,4 +71,13 @@ public class VerCarritoDTO {
     public void setTotal(BigDecimal total) {
         this.total = total;
     }
+
+    public List<String> getAvisos() {
+        return avisos;
+    }
+
+    public void setAvisos(List<String> avisos) {
+        this.avisos = avisos;
+    }
 }
+
