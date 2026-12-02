@@ -1,4 +1,6 @@
 package proyectoOptativa.tiendaCafe.model;
 
-public class algo {
+public enum Rol {
+    CLIENTE,
+    ADMIN
 }
