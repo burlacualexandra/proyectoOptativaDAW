@@ -1,34 +1,19 @@
 package proyectoOptativa.tiendaCafe.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import proyectoOptativa.tiendaCafe.dto.CategoriaCrearDTO;
 import proyectoOptativa.tiendaCafe.dto.CategoriaDTO;
+import proyectoOptativa.tiendaCafe.exception.RecursoNoEncontradoException;
 import proyectoOptativa.tiendaCafe.model.Categoria;
-import proyectoOptativa.tiendaCafe.model.TipoProducto;
-
-import java.util.ArrayList;
+import proyectoOptativa.tiendaCafe.repositories.CategoriaRepository;
 import java.util.List;
+
 @Service
 public class CategoriaService {
 
-    // creamos la lista de las categorias
-    private final List<Categoria> categorias = new ArrayList<>();
-    private int siguienteId = 1; // para que se pueda incrementar
-    public CategoriaService() {
-        anadirEjemplo("Café molido", "Café molido listo para preparar", TipoProducto.CAFE);
-        anadirEjemplo("Café en grano", "Café en grano",  TipoProducto.CAFE);
-        anadirEjemplo("Cápsulas", "Cápsulas de café", TipoProducto.CAFE);
-        anadirEjemplo("Accesorios", "Cafeteras", TipoProducto.ACCESORIOS);
-    }
-
-    private void anadirEjemplo(String nombre, String descripcion, TipoProducto tipoProducto) {
-        Categoria categoria = new Categoria();
-        categoria.setId(siguienteId++);
-        categoria.setNombre(nombre);
-        categoria.setDescripcion(descripcion);
-        categoria.setTipoProducto(tipoProducto);
-        categorias.add(categoria);
-    }
+    @Autowired
+    private CategoriaRepository categoriaRepository;
 
     // convertimos el modelo de la clase a dto
     private CategoriaDTO convertirModel(Categoria categoria) {
@@ -39,79 +24,65 @@ public class CategoriaService {
         return categoriaDTO;
     }
 
-    // buscamos categoria por su id y si no existe devolvemos null
+    // buscamos categoria por su id y si no existe devolvemos exception
     private Categoria buscarPorId(Integer id) {
-        for (Categoria categoria : categorias) {
-            if (categoria.getId().equals(id)) {
-                return categoria;
-            }
-        }
-        return null;
+        return categoriaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Categoría no encontrada"));
     }
 
     // listamos las categorias
     public List<CategoriaDTO> listar() {
-        List<CategoriaDTO> categoriasDTO = new ArrayList<>();
-        for (Categoria categoria : categorias) {
-            categoriasDTO.add(convertirModel(categoria));
-        }
-        return categoriasDTO;
+        return categoriaRepository.findAll()
+                .stream()
+                .map(this::convertirModel)
+                .toList();
     }
 
     // para ver si la categoria existe o no
     public boolean existeCategoria(Integer id) {
-        return buscarPorId(id) != null;
+        return categoriaRepository.existsById(id);
     }
 
     // para ver una categoria y si no existe devolvemos null
     public CategoriaDTO verCategoria(Integer id) {
-        Categoria existe = buscarPorId(id);
-        if (existe == null) {
-            return null;
-        }
-        return convertirModel(existe);
+        Categoria categoria = buscarPorId(id);
+        return convertirModel(categoria);
     }
 
     // comprobamos si ya existe una categoria con ese nombre
     public boolean nombreExiste(String nombre, Integer idNo) {
-        for (Categoria categoria : categorias) {
-            boolean nombreIgual = categoria.getNombre().equalsIgnoreCase(nombre);
-            boolean nombreDiferente = idNo == null || !categoria.getId().equals(idNo);
-            if (nombreIgual && nombreDiferente) {
-                return true;
-            }
+        if(idNo==null){
+            return categoriaRepository.existsByNombreIgnoreCase(nombre);
         }
-        return false;
+        return categoriaRepository.existsByNombreIgnoreCaseAndIdNot(nombre, idNo);
     }
 
     // creamos la categoria
     public CategoriaDTO crearCategoria(CategoriaCrearDTO categoriaDTO) {
-        Categoria nuevaCategoria = new Categoria();
-        nuevaCategoria.setId(siguienteId++);
-        nuevaCategoria.setNombre(categoriaDTO.getNombre());
-        nuevaCategoria.setDescripcion(categoriaDTO.getDescripcion());
-        categorias.add(nuevaCategoria);
-        return convertirModel(nuevaCategoria);
+        Categoria categoria = new Categoria();
+        categoria.setNombre(categoriaDTO.getNombre());
+        categoria.setDescripcion(categoriaDTO.getDescripcion());
+        Categoria guardada = categoriaRepository.save(categoria);
+        return convertirModel(guardada);
     }
 
     // actualizamos la categoria
     public CategoriaDTO actualizarCategoria(Integer id, CategoriaCrearDTO categoriaDTO) {
         Categoria existe = buscarPorId(id);
-        if (existe == null) {
-            return null;
-        }
+
         existe.setNombre(categoriaDTO.getNombre());
         existe.setDescripcion(categoriaDTO.getDescripcion());
-        return convertirModel(existe);
+        Categoria actualizada = categoriaRepository.save(existe);
+
+        return convertirModel(actualizada);
     }
 
     // eliminamos la categoria
     public boolean eliminarCategoria(Integer id) {
-        Categoria existe = buscarPorId(id);
-        if (existe == null) {
-            return false;
+        if(!categoriaRepository.existsById(id)){
+            throw new RecursoNoEncontradoException("Categoria no encontrada");
         }
-        categorias.remove(existe);
+        categoriaRepository.deleteById(id);
         return true;
     }
 }
