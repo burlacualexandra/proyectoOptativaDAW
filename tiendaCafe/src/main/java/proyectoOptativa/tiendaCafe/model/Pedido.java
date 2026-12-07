@@ -53,6 +53,6 @@ public class Pedido {
 
     public void addLinea(LineaPedido linea){
         lineaPedido.add(linea);
-       // linea.setPedido(this);
+        linea.setPedido(this);
     }
 }
