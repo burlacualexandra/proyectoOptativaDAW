@@ -1,30 +1,27 @@
 package proyectoOptativa.tiendaCafe.model;
 
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "linea_carrito")
 public class LineaCarrito {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name ="producto_id", nullable = false)
     private Producto producto;
+
+    @Column(nullable = false)
     private Integer cantidad;
-
-    public LineaCarrito() {
-    }
-
-    public LineaCarrito(Integer cantidad, Producto producto) {
-        this.cantidad = cantidad;
-        this.producto = producto;
-    }
-
-    public Producto getProducto() {
-        return producto;
-    }
-
-    public void setProducto(Producto producto) {
-        this.producto = producto;
-    }
-
-    public Integer getCantidad() {
-        return cantidad;
-    }
-
-    public void setCantidad(Integer cantidad) {
-        this.cantidad = cantidad;
-    }
 }

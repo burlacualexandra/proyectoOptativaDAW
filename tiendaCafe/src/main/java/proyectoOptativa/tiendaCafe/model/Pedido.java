@@ -1,118 +1,58 @@
 package proyectoOptativa.tiendaCafe.model;
 
-import javax.sound.sampled.Line;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+@Setter
+@Getter
+@NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "pedido")
 public class Pedido {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
+    @Column(nullable = false, unique = true)
     private String codigo;
+
+    @ManyToOne
+    @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
+
+    @Column(nullable = false)
     private LocalDate fecha;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private EstadoPedido estadoPedido;
+
+    @Column(nullable = false)
     private String direccionEnvio;
+
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal subtotal;
-    private BigDecimal gastosEnvios;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal gastosEnvio;
+
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal total;
+
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<LineaPedido> lineaPedido = new ArrayList<>();
 
-    public Pedido() {}
-
-    public Pedido(Integer id, String codigo, Usuario usuario, LocalDate fecha, EstadoPedido estadoPedido, String direccionEnvio, BigDecimal subtotal, BigDecimal gastosEnvios, BigDecimal total, List<LineaPedido> lineaPedido) {
-        this.id = id;
-        this.codigo = codigo;
-        this.usuario = usuario;
-        this.fecha = fecha;
-        this.estadoPedido = estadoPedido;
-        this.direccionEnvio = direccionEnvio;
-        this.subtotal = subtotal;
-        this.gastosEnvios = gastosEnvios;
-        this.total = total;
-        this.lineaPedido = lineaPedido;
-    }
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getCodigo() {
-        return codigo;
-    }
-
-    public void setCodigo(String codigo) {
-        this.codigo = codigo;
-    }
-
-    public Usuario getUsuario() {
-        return usuario;
-    }
-
-    public void setUsuario(Usuario usuario) {
-        this.usuario = usuario;
-    }
-
-    public LocalDate getFecha() {
-        return fecha;
-    }
-
-    public void setFecha(LocalDate fecha) {
-        this.fecha = fecha;
-    }
-
-    public EstadoPedido getEstadoPedido() {
-        return estadoPedido;
-    }
-
-    public void setEstadoPedido(EstadoPedido estadoPedido) {
-        this.estadoPedido = estadoPedido;
-    }
-
-    public String getDireccionEnvio() {
-        return direccionEnvio;
-    }
-
-    public void setDireccionEnvio(String direccionEnvio) {
-        this.direccionEnvio = direccionEnvio;
-    }
-
-    public BigDecimal getSubtotal() {
-        return subtotal;
-    }
-
-    public void setSubtotal(BigDecimal subtotal) {
-        this.subtotal = subtotal;
-    }
-
-    public BigDecimal getGastosEnvios() {
-        return gastosEnvios;
-    }
-
-    public void setGastosEnvios(BigDecimal gastosEnvios) {
-        this.gastosEnvios = gastosEnvios;
-    }
-
-    public BigDecimal getTotal() {
-        return total;
-    }
-
-    public void setTotal(BigDecimal total) {
-        this.total = total;
-    }
-
-    public List<LineaPedido> getLineaPedido() {
-        return lineaPedido;
-    }
-
-    public void setLineaPedido(List<LineaPedido> lineaPedido) {
-        this.lineaPedido = lineaPedido;
+    public void addLinea(LineaPedido linea){
+        lineaPedido.add(linea);
+       // linea.setPedido(this);
     }
 }
-
-
-

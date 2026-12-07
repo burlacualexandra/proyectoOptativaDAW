@@ -1,91 +1,58 @@
 package proyectoOptativa.tiendaCafe.model;
 
-import java.time.LocalDate;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import jakarta.validation.constraints.Pattern;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "usuario")
 public class Usuario {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
+    @Column(length = 100)
     private String uid;
+
+    @Email
+    @Column(unique = true, nullable = false)
     private String email;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Column(nullable = false)
     private String nombre;
+
+    @Column(length = 200)
     private String direccionEnvio;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private Rol rol;
+
+    @Column(nullable = false)
     private LocalDate fechaAlta;
+
+    @NotBlank(message = "La contraseña es obligatoria")
+    @Column(nullable = false)
     private String password;
 
-    public Usuario() {
-    }
+    @OneToOne(mappedBy = "usuario")
+    private Carrito carrito;
 
-    public Usuario(Integer id, String uid, String email, String nombre, String direccionEnvio, Rol rol, LocalDate fechaAlta) {
-        this.id = id;
-        this.uid = uid;
-        this.email = email;
-        this.nombre = nombre;
-        this.direccionEnvio = direccionEnvio;
-        this.rol = rol;
-        this.fechaAlta = fechaAlta;
-    }
+    @OneToMany(mappedBy = "usuario")
+    private List<Pedido> pedidos = new ArrayList<>();
 
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getUid() {
-        return uid;
-    }
-
-    public void setUid(String uid) {
-        this.uid = uid;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public String getDireccionEnvio() {
-        return direccionEnvio;
-    }
-
-    public void setDireccionEnvio(String direccionEnvio) {
-        this.direccionEnvio = direccionEnvio;
-    }
-
-    public Rol getRol() {
-        return rol;
-    }
-
-    public void setRol(Rol rol) {
-        this.rol = rol;
-    }
-
-    public LocalDate getFechaAlta() {
-        return fechaAlta;
-    }
-
-    public void setFechaAlta(LocalDate fechaAlta) {
-        this.fechaAlta = fechaAlta;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
 }
