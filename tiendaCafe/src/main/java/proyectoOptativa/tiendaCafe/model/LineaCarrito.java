@@ -19,6 +19,10 @@ public class LineaCarrito {
     private Long id;
 
     @ManyToOne
+    @JoinColumn(name ="carrito_id", nullable = false)
+    private Carrito carrito;
+
+    @ManyToOne
     @JoinColumn(name ="producto_id", nullable = false)
     private Producto producto;
 

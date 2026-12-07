@@ -1,152 +1,66 @@
 package proyectoOptativa.tiendaCafe.model;
 
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "productos")
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+
 public class Producto {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
+    @Column(nullable = false, unique = true, length = 30)
     private String sku;
+
+    @Column(nullable = false, length = 100)
     private String nombre;
+
+    @Column(length = 500)
     private String descripcion;
+
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal precio;
+
+    @Column(nullable = false)
     private Integer stock;
+
+    @Column(nullable = false, length = 255)
     private String imagenUrl;
+
+    @Column(nullable = false)
     private boolean activo;
+
+    @Column(nullable = false)
     private boolean destacado;
+
+    @Column(nullable = false)
     private LocalDate fechaCreacion;
-    private Integer categoriaId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_categoria", nullable = false)
+    private Categoria categoria;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
     private TipoProducto tipoProducto;
+
+    @Column(nullable = false)
     private Integer gramos;
+
+    @Column(nullable = false, length = 50)
     private String formato;
-
-    public Producto() {}
-
-    public Producto(Integer id, String sku, String nombre, String descripcion, BigDecimal precio, Integer stock, String imagenUrl, boolean activo, boolean destacado, LocalDate fechaCreacion, Integer categoriaId, TipoProducto tipoProducto, Integer gramos, String formato) {
-        this.id = id;
-        this.sku = sku;
-        this.nombre = nombre;
-        this.descripcion = descripcion;
-        this.precio = precio;
-        this.stock = stock;
-        this.imagenUrl = imagenUrl;
-        this.activo = activo;
-        this.destacado = destacado;
-        this.fechaCreacion = fechaCreacion;
-        this.categoriaId = categoriaId;
-        this.tipoProducto = tipoProducto;
-        this.gramos = gramos;
-        this.formato = formato;
-    }
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public String getSku() {
-        return sku;
-    }
-
-    public void setSku(String sku) {
-        this.sku = sku;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public String getDescripcion() {
-        return descripcion;
-    }
-
-    public void setDescripcion(String descripcion) {
-        this.descripcion = descripcion;
-    }
-
-    public BigDecimal getPrecio() {
-        return precio;
-    }
-
-    public void setPrecio(BigDecimal precio) {
-        this.precio = precio;
-    }
-
-    public Integer getStock() {
-        return stock;
-    }
-
-    public void setStock(Integer stock) {
-        this.stock = stock;
-    }
-
-    public String getImagenUrl() {
-        return imagenUrl;
-    }
-
-    public void setImagenUrl(String imagenUrl) {
-        this.imagenUrl = imagenUrl;
-    }
-
-    public boolean isActivo() {
-        return activo;
-    }
-
-    public void setActivo(boolean activo) {
-        this.activo = activo;
-    }
-
-    public boolean isDestacado() {
-        return destacado;
-    }
-
-    public void setDestacado(boolean destacado) {
-        this.destacado = destacado;
-    }
-
-    public LocalDate getFechaCreacion() {
-        return fechaCreacion;
-    }
-
-    public void setFechaCreacion(LocalDate fechaCreacion) {
-        this.fechaCreacion = fechaCreacion;
-    }
-
-    public Integer getCategoriaId() {
-        return categoriaId;
-    }
-
-    public void setCategoriaId(Integer categoriaId) {
-        this.categoriaId = categoriaId;
-    }
-
-    public TipoProducto getTipoProducto() {
-        return tipoProducto;
-    }
-
-    public void setTipoProducto(TipoProducto tipoProducto) {
-        this.tipoProducto = tipoProducto;
-    }
-
-    public Integer getGramos() {
-        return gramos;
-    }
-
-    public void setGramos(Integer gramos) {
-        this.gramos = gramos;
-    }
-    public String getFormato() {
-        return formato;
-    }
-    public void setFormato(String formato) {
-        this.formato = formato;
-    }
 
 
 }
