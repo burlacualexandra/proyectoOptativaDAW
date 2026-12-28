@@ -8,25 +8,27 @@ import proyectoOptativa.tiendaCafe.exception.ConflictoException;
 import proyectoOptativa.tiendaCafe.exception.RecursoNoEncontradoException;
 import proyectoOptativa.tiendaCafe.exception.SolicitudInvalidaException;
 import proyectoOptativa.tiendaCafe.model.*;
+import proyectoOptativa.tiendaCafe.repositories.PedidoRepository;
+import proyectoOptativa.tiendaCafe.repositories.ProductoRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class PedidoService {
-    // para guardar los datos en memoria sin bbdd
-    private final Map<Integer, Pedido> pedidos = new HashMap<>();
-    private int siguienteId = 1;
-
     @Autowired
     private CarritoService carritoService;
 
     @Autowired
     private UsuarioActualService usuarioActualService;
+
+    @Autowired
+    private PedidoRepository pedidoRepository;
+
+    @Autowired
+    private ProductoRepository productoRepository;
 
     public PedidoService(CarritoService carritoService, UsuarioActualService usuarioActualService) {
         this.carritoService = carritoService;
@@ -35,7 +37,7 @@ public class PedidoService {
 
     public PedidoDTO confirmarPedido(String direccionEnvio) {
         Usuario usuario = usuarioActualService.obtenerUsuarioActual();
-        List<LineaPedido> carrito = carritoService.obtenerLineas();
+        List<LineaCarrito> carrito = carritoService.obtenerLineas();
 
         if (carrito.isEmpty()){
             throw new SolicitudInvalidaException("El carrito está vacío.");
@@ -43,7 +45,7 @@ public class PedidoService {
 
         // comprobamos el stock
         List<String> sinStock = new ArrayList<>();
-        for (LineaPedido linea : carrito) {
+        for (LineaCarrito linea : carrito) {
             Producto producto = linea.getProducto();
             if (!producto.isActivo()) {
                 sinStock.add(producto.getNombre() + " no está disponible");
@@ -62,29 +64,38 @@ public class PedidoService {
         }
 
         Pedido pedido = new Pedido();
-        pedido.setId(siguienteId++);
-        pedido.setCodigo("PED-" + String.format("%05d", pedido.getId()));
         pedido.setUsuario(usuario);
         pedido.setFecha(LocalDate.now());
         pedido.setEstadoPedido(EstadoPedido.PENDIENTE);
         pedido.setDireccionEnvio(direccion);
 
         BigDecimal subtotal = BigDecimal.ZERO;
-        for (LineaPedido linea : carrito) {
+        for (LineaCarrito linea : carrito) {
             Producto producto = linea.getProducto();
             BigDecimal subtotalLinea = producto.getPrecio().multiply(BigDecimal.valueOf(linea.getCantidad()));
 
-            pedido.getLineaPedido().add(new LineaPedido(producto, producto.getNombre(), producto.getPrecio(),
-                    linea.getCantidad(), subtotalLinea));
+            LineaPedido lineaPedido = new LineaPedido();
+            lineaPedido.setPedido(pedido);
+            lineaPedido.setProducto(producto);
+            lineaPedido.setNombreProducto(producto.getNombre());
+            lineaPedido.setPrecioUnitario(producto.getPrecio());
+            lineaPedido.setCantidad(linea.getCantidad());
+            lineaPedido.setSubtotal(subtotalLinea);
+            pedido.getLineaPedido().add(lineaPedido);
 
             subtotal = subtotal.add(subtotalLinea);
             producto.setStock(producto.getStock() - linea.getCantidad());
+            productoRepository.save(producto);
         }
         BigDecimal envio = carritoService.calcularCosteEnvio(subtotal);
         pedido.setSubtotal(subtotal);
         pedido.setGastosEnvios(envio);
         pedido.setTotal(subtotal.add(envio));
-        pedidos.put(pedido.getId(), pedido);
+
+        // el pedido lo genera nuestra base de datos y también el código
+        pedido = pedidoRepository.save(pedido);
+        pedido.setCodigo("PED-" + String.format("%05d", pedido.getId()));
+        pedido = pedidoRepository.save(pedido);
 
         // vaciar el carrito
         carritoService.vaciarCarrito();
@@ -94,7 +105,7 @@ public class PedidoService {
     public List<PedidoDTO> misPedidos(EstadoPedido estado) {
         Usuario usuario = usuarioActualService.obtenerUsuarioActual();
         List<PedidoDTO> resultado = new ArrayList<>();
-        for (Pedido pedido : pedidos.values()) {
+        for (Pedido pedido : pedidoRepository.findAll()) {
             if (pedido.getUsuario().getId().equals(usuario.getId()) &&
                     (estado == null || pedido.getEstadoPedido() == estado)) {
                 resultado.add(aDto(pedido));
@@ -116,7 +127,7 @@ public class PedidoService {
     // para el admin
     public List<PedidoDTO> listarAdmin(EstadoPedido estado, LocalDate desde, LocalDate hasta, String email) {
         List<PedidoDTO> resultado = new ArrayList<>();
-        for (Pedido pedido : pedidos.values()) {
+        for (Pedido pedido : pedidoRepository.findAll()) {
             if (estado != null && pedido.getEstadoPedido() != estado) continue;
             if (desde != null && pedido.getFecha().isBefore(desde)) continue;
             if (hasta != null && pedido.getFecha().isAfter(hasta)) continue;
@@ -140,14 +151,12 @@ public class PedidoService {
     }
 
     private Pedido buscarPorId(Integer id) {
-        Pedido pedido = pedidos.get(id);
-        if (pedido == null) {
-            throw new RecursoNoEncontradoException("Pedido " + id + " no encontrado.");
-        }
+        Pedido pedido = pedidoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Pedido " + id + " no encontrado."));
+
         return pedido;
     }
 
-    // en el caso de que el pedido sea de otro usuario repsondemos con 401 que es como si no existiese
     private Pedido  buscarDeUsuarioActual(Integer id) {
         Usuario usuario = usuarioActualService.obtenerUsuarioActual();
         Pedido pedido = buscarPorId(id);
@@ -166,9 +175,11 @@ public class PedidoService {
             for (LineaPedido linea : pedido.getLineaPedido()) {
                 Producto producto = linea.getProducto();
                 producto.setStock(producto.getStock() + linea.getCantidad());
+                productoRepository.save(producto);
             }
         }
         pedido.setEstadoPedido(estado);
+        pedidoRepository.save(pedido);
     }
 
     private PedidoDTO aDto(Pedido pedido) {
