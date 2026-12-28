@@ -105,12 +105,18 @@ public class PedidoService {
     }
     public List<PedidoDTO> misPedidos(EstadoPedido estado) {
         Usuario usuario = usuarioActualService.obtenerUsuarioActual();
+
+        List<Pedido>pedidos;
+
+        if(estado == null){
+            pedidos = pedidoRepository.findByUsuarioIdOrderByFechaDesc(usuario.getId());
+        }else{
+            pedidos = pedidoRepository.findByUsuarioIdAndEstadoPedidoOrderByFechaDesc(usuario.getId(), estado);
+        }
+
         List<PedidoDTO> resultado = new ArrayList<>();
-        for (Pedido pedido : pedidoRepository.findAll()) {
-            if (pedido.getUsuario().getId().equals(usuario.getId()) &&
-                    (estado == null || pedido.getEstadoPedido() == estado)) {
+        for (Pedido pedido : pedidos) {
                 resultado.add(aDto(pedido));
-            }
         }
         return resultado;
     }
@@ -127,13 +133,14 @@ public class PedidoService {
 
     // para el admin
     public List<PedidoDTO> listarAdmin(EstadoPedido estado, LocalDate desde, LocalDate hasta, String email) {
-        List<PedidoDTO> resultado = new ArrayList<>();
-        for (Pedido pedido : pedidoRepository.findAll()) {
-            if (estado != null && pedido.getEstadoPedido() != estado) continue;
-            if (desde != null && pedido.getFecha().isBefore(desde)) continue;
-            if (hasta != null && pedido.getFecha().isAfter(hasta)) continue;
-            if (email != null && !email.isBlank() && !pedido.getUsuario().getEmail().equalsIgnoreCase(email)) continue;
 
+        if(email != null && email.isBlank()){
+            email = null;
+        }
+        List<Pedido> pedidos = pedidoRepository.buscarPedidosAdmin(estado, desde, hasta, email);
+
+        List<PedidoDTO> resultado = new ArrayList<>();
+        for (Pedido pedido : pedidos) {
             resultado.add(aDto(pedido));
         }
         return resultado;
@@ -160,11 +167,9 @@ public class PedidoService {
 
     private Pedido  buscarDeUsuarioActual(Integer id) {
         Usuario usuario = usuarioActualService.obtenerUsuarioActual();
-        Pedido pedido = buscarPorId(id);
-        if (!pedido.getUsuario().getId().equals(usuario.getId())) {
-            throw new RecursoNoEncontradoException("Pedido " + id + " no encontrado.");
-        }
-        return pedido;
+
+        return pedidoRepository.findByIdAndUsuarioId(id, usuario.getId())
+                .orElseThrow(()-> new RecursoNoEncontradoException("Pedido " + id + " no encontrado."));
     }
 
     // si se cancela se repone el stock

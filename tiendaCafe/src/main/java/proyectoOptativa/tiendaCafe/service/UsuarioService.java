@@ -29,8 +29,7 @@ public class UsuarioService {
     }
 
     public Optional<Usuario> buscarPorEmail(String email) {
-        return usuarioRepository.findAll().stream()
-                .filter(u -> u.getEmail().equalsIgnoreCase(email)).findFirst();
+        return usuarioRepository.findByEmailIgnoreCase(email);
     }
 
     public boolean existePorEmail(String email) {
