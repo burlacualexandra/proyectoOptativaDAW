@@ -89,10 +89,11 @@ public class PedidoService {
         }
         BigDecimal envio = carritoService.calcularCosteEnvio(subtotal);
         pedido.setSubtotal(subtotal);
-        pedido.setGastosEnvios(envio);
+        pedido.setGastosEnvio(envio);
         pedido.setTotal(subtotal.add(envio));
 
-        // el pedido lo genera nuestra base de datos y también el código
+        // código provisional porque el definitivo necesita el ID, que se genera al guardar
+        pedido.setCodigo("PROVISIONAL-" + java.util.UUID.randomUUID());
         pedido = pedidoRepository.save(pedido);
         pedido.setCodigo("PED-" + String.format("%05d", pedido.getId()));
         pedido = pedidoRepository.save(pedido);
@@ -195,7 +196,7 @@ public class PedidoService {
         }
         return new PedidoDTO(pedido.getId(), pedido.getUsuario().getEmail(),
                 pedido.getFecha(), pedido.getEstadoPedido(), pedido.getDireccionEnvio(), linea,
-                pedido.getTotal(), pedido.getSubtotal(), pedido.getGastosEnvios());
+                pedido.getTotal(), pedido.getSubtotal(), pedido.getGastosEnvio());
     }
 
 }
