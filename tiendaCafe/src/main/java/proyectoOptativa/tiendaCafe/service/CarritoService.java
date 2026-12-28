@@ -1,5 +1,6 @@
 package proyectoOptativa.tiendaCafe.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import proyectoOptativa.tiendaCafe.dto.LineaCarritoDTO;
@@ -8,20 +9,26 @@ import proyectoOptativa.tiendaCafe.exception.ConflictoException;
 import proyectoOptativa.tiendaCafe.exception.RecursoNoEncontradoException;
 import proyectoOptativa.tiendaCafe.exception.SolicitudInvalidaException;
 import proyectoOptativa.tiendaCafe.model.Carrito;
-import proyectoOptativa.tiendaCafe.model.LineaPedido;
+import proyectoOptativa.tiendaCafe.model.LineaCarrito;
 import proyectoOptativa.tiendaCafe.model.Producto;
 import proyectoOptativa.tiendaCafe.model.Usuario;
+import proyectoOptativa.tiendaCafe.repositories.CarritoRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
-public class CarritoService {
-    private final ProductoService productoService;
-    private final UsuarioActualService usuarioActualService;
 
+public class CarritoService {
+
+    @Autowired
+    CarritoRepository carritoRepository;
+
+    @Autowired
+    ProductoService productoService;
+
+    @Autowired
+    UsuarioActualService usuarioActualService;
 
     @Value("${tienda.carrito.max-unidades-por-producto}")
     private int maxUnidades;
@@ -32,30 +39,22 @@ public class CarritoService {
     @Value("${tienda.envio.gratis-desde}")
     private BigDecimal envioGratisDesde;
 
-    public CarritoService(ProductoService productoService,  UsuarioActualService usuarioActualService) {
-        this.productoService = productoService;
-        this.usuarioActualService = usuarioActualService;
-    }
-
-
-    private final Map<Integer, Carrito> carritos = new HashMap<>();
 
     //si no hay carro se crea
     private Carrito obtenerCarrito() {
         Usuario usuario = usuarioActualService.obtenerUsuarioActual();
 
-        Carrito carrito = carritos.get(usuario.getId());
-
-        if(carrito == null){
-            carrito = new Carrito(usuario, new ArrayList<>());
-            carritos.put(usuario.getId(), carrito);
-        }
-        return carrito;
+        return carritoRepository.findByUsuarioId(usuario.getId())
+                .orElseGet(() -> {
+                    Carrito nuevo = new Carrito();
+                    nuevo.setUsuario(usuario);
+                    return carritoRepository.save(nuevo);
+                });
     }
 
-    public List<LineaPedido> obtenerLineas(){
+    public List<LineaCarrito> obtenerLineas(){
         Carrito carrito = obtenerCarrito();
-        return carrito.getLineaPedido();
+        return carrito.getLineas();
     }
 
     // ver el carrito
@@ -65,18 +64,24 @@ public class CarritoService {
         List<LineaCarritoDTO> lineas = new ArrayList<>();
         List <String> avisos = new ArrayList<>();
 
-        for(LineaPedido linea : carrito.getLineaPedido()){
-            lineas.add(new LineaCarritoDTO(linea.getNombreProducto(),
-                    linea.getPrecioUnitario(),
-                    linea.getCantidad(),
-                    linea.getSubtotal()
+        for(LineaCarrito lineaCarrito : carrito.getLineas()){
+            Producto producto = lineaCarrito.getProducto();
+
+            BigDecimal subtotalLinea = producto.getPrecio()
+                            .multiply(BigDecimal.valueOf(lineaCarrito.getCantidad()));
+
+            lineas.add(new LineaCarritoDTO(
+                    producto.getNombre(),
+                    producto.getPrecio(),
+                    lineaCarrito.getCantidad(),
+                    subtotalLinea
             ));
 
-            if(!linea.getProducto().isActivo()){
-                avisos.add("El producto " + linea.getNombreProducto() + " no está disponible");
+            if(!producto.isActivo()){
+                avisos.add("El producto " + producto.getNombre() + " no está disponible");
             }
-            if(linea.getProducto().getStock() < linea.getCantidad()){
-                avisos.add("No hay stock suficiente de " +  linea.getNombreProducto());
+            if(producto.getStock() < lineaCarrito.getCantidad()){
+                avisos.add("No hay stock suficiente de " +  producto.getNombre());
             }
         }
 
@@ -110,15 +115,17 @@ public class CarritoService {
        Carrito carrito = obtenerCarrito();
 
 
-        for(LineaPedido lineaPedido : carrito.getLineaPedido()) {
-            if (lineaPedido.getProducto().getId().equals(producto.getId())) {
-                if(lineaPedido.getCantidad() + cantidad > maxUnidades){
+        for(LineaCarrito lineaCarrito : carrito.getLineas()) {
+            if (lineaCarrito.getProducto().getId().equals(producto.getId())) {
+
+                if(lineaCarrito.getCantidad() + cantidad > maxUnidades){
                     throw new ConflictoException("Se ha superado el máximo de unidades por producto");
                 }
-                if(lineaPedido.getCantidad() + cantidad > producto.getStock()) {
+
+                if(lineaCarrito.getCantidad() + cantidad > producto.getStock()) {
                     throw new ConflictoException("No hay stock suficiente");
                 }
-                lineaPedido.setCantidad(lineaPedido.getCantidad() + cantidad);
+                lineaCarrito.setCantidad(lineaCarrito.getCantidad() + cantidad);
 
                 return verCarrito();
             }
@@ -130,9 +137,12 @@ public class CarritoService {
             if(producto.getStock() < cantidad) {
                 throw new ConflictoException("No hay stock suficiente");
             }
-            LineaPedido nuevoPedido = new LineaPedido(producto, producto.getNombre(), producto.getPrecio(), cantidad, producto.getPrecio().multiply(BigDecimal.valueOf(cantidad)));
+            LineaCarrito nuevoPedido = new LineaCarrito();
+            nuevoPedido.setCarrito(carrito);
+            nuevoPedido.setCantidad(cantidad);
+            nuevoPedido.setProducto(producto);
 
-            carrito.getLineaPedido().add(nuevoPedido);
+            carrito.getLineas().add(nuevoPedido);
             return verCarrito();
     }
 
@@ -153,17 +163,19 @@ public class CarritoService {
 
         Carrito carrito = obtenerCarrito();
         boolean encontrado = false;
-        for (LineaPedido lineaPedido : carrito.getLineaPedido()) {
-            if (lineaPedido.getProducto().getId().equals(producto.getId())) {
+        for (LineaCarrito lineaCarrito : carrito.getLineas()) {
+            if (lineaCarrito.getProducto().getId().equals(producto.getId())) {
                 encontrado = true;
+
                 if(cantidad > maxUnidades){
                     throw new ConflictoException("Se ha superado el máximo de unidades por producto");
                 }
+
                 if (cantidad > producto.getStock()) {
                     throw new ConflictoException("No hay stock suficiente");
-
                 }
-                lineaPedido.setCantidad(cantidad);
+
+                lineaCarrito.setCantidad(cantidad);
             }
         }
         if(!encontrado){
@@ -177,7 +189,7 @@ public class CarritoService {
     public VerCarritoDTO eliminarProductoCarrito(Integer productoId) {
 
         Carrito carrito = obtenerCarrito();
-        boolean eliminado = carrito.getLineaPedido().removeIf(lineaPedido -> lineaPedido.getProducto().getId().equals(productoId));
+        boolean eliminado = carrito.getLineas().removeIf(lineaCarrito -> lineaCarrito.getProducto().getId().equals(productoId));
 
         if(!eliminado){
             throw new RecursoNoEncontradoException("El producto no está en el carrito");
@@ -188,7 +200,7 @@ public class CarritoService {
     //vaciar carrito
     public VerCarritoDTO vaciarCarrito() {
         Carrito carrito = obtenerCarrito();
-        carrito.getLineaPedido().clear();
+        carrito.getLineas().clear();
 
         return verCarrito();
     }
@@ -196,8 +208,9 @@ public class CarritoService {
     // calcular subtotal del carrito
     private BigDecimal calcularSubtotal(Carrito carrito) {
         BigDecimal subtotal = BigDecimal.ZERO;
-        for (LineaPedido lineaPedido : carrito.getLineaPedido()) {
-            BigDecimal subtotalLinea = lineaPedido.getPrecioUnitario().multiply(BigDecimal.valueOf(lineaPedido.getCantidad()));
+
+        for (LineaCarrito lineaCarrito : carrito.getLineas()) {
+            BigDecimal subtotalLinea = lineaCarrito.getProducto().getPrecio().multiply(BigDecimal.valueOf(lineaCarrito.getCantidad()));
             subtotal = subtotal.add(subtotalLinea);
         }
         return subtotal;
@@ -206,8 +219,8 @@ public class CarritoService {
     //calcular total de unidades
     private Integer calcularCantidad(Carrito carrito) {
         Integer cantidad = 0;
-        for (LineaPedido lineaPedido : carrito.getLineaPedido()) {
-            cantidad += lineaPedido.getCantidad();
+        for (LineaCarrito lineaCarrito : carrito.getLineas()) {
+            cantidad += lineaCarrito.getCantidad();
         }
         return cantidad;
     }
