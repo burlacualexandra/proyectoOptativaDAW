@@ -33,3 +33,6 @@ build/
 .vscode/
 #configuracion local y claves privadas
 src/main/resources/application.properties
+
+#ficheros caché de Mac
+.DS_Store

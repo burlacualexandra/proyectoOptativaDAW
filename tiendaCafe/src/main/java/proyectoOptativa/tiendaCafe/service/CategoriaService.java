@@ -21,6 +21,7 @@ public class CategoriaService {
         categoriaDTO.setId(categoria.getId());
         categoriaDTO.setNombre(categoria.getNombre());
         categoriaDTO.setDescripcion(categoria.getDescripcion());
+        categoriaDTO.setTipoProducto(categoria.getTipoProducto());
         return categoriaDTO;
     }
 
@@ -62,6 +63,7 @@ public class CategoriaService {
         Categoria categoria = new Categoria();
         categoria.setNombre(categoriaDTO.getNombre());
         categoria.setDescripcion(categoriaDTO.getDescripcion());
+        categoria.setTipoProducto(categoriaDTO.getTipoProducto());
         Categoria guardada = categoriaRepository.save(categoria);
         return convertirModel(guardada);
     }
@@ -72,6 +74,7 @@ public class CategoriaService {
 
         existe.setNombre(categoriaDTO.getNombre());
         existe.setDescripcion(categoriaDTO.getDescripcion());
+        existe.setTipoProducto(categoriaDTO.getTipoProducto());
         Categoria actualizada = categoriaRepository.save(existe);
 
         return convertirModel(actualizada);

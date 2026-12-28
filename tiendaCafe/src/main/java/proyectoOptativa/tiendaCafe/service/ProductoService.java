@@ -1,44 +1,34 @@
 package proyectoOptativa.tiendaCafe.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import proyectoOptativa.tiendaCafe.dto.ProductoCrearDTO;
 import proyectoOptativa.tiendaCafe.dto.ProductoFiltroDTO;
 import proyectoOptativa.tiendaCafe.exception.ConflictoException;
 import proyectoOptativa.tiendaCafe.exception.RecursoNoEncontradoException;
 import proyectoOptativa.tiendaCafe.exception.SolicitudInvalidaException;
+import proyectoOptativa.tiendaCafe.model.Categoria;
 import proyectoOptativa.tiendaCafe.model.Producto;
 import proyectoOptativa.tiendaCafe.model.TipoProducto;
-
+import proyectoOptativa.tiendaCafe.repositories.CategoriaRepository;
+import proyectoOptativa.tiendaCafe.repositories.ProductoRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class ProductoService {
-    private final List<Producto> productos = new ArrayList<>();
-    private final CategoriaService categoriaService;
-    private int siguienteId = 1; //para que sea incremental
 
-    public ProductoService(CategoriaService categoriaService) {
-        this.categoriaService = categoriaService;
-        anadirCafe("Brasil", "molido", "8.90", 50, true);
-        anadirCafe("Brasil", "grano", "13.50", 40, true);
-        anadirCafe("Brasil", "capsulas", "5.50", 90, false);
+    @Autowired
+    private ProductoRepository productoRepository;
+    @Autowired
+    private CategoriaService categoriaService;
+    @Autowired
+    private CategoriaRepository categoriaRepository;
 
-        anadirCafe("Sumatra", "molido", "9.90", 10, true);
-        anadirCafe("Sumatra", "grano", "17.50", 90, false);
-        anadirCafe("Sumatra", "capsulas", "5.50", 15, false);
-
-        anadirCafe("Rwanda", "molido", "10.90", 30, true);
-        anadirCafe("Rwanda", "grano", "12.50", 34, true);
-        anadirCafe("Rwanda", "capsulas", "4.50", 20, false);
-
-        anadirCafe("Colombia", "molido", "10.90", 30, true);
-        anadirCafe("Colombia", "grano", "12.50", 34, true);
-        anadirCafe("Colombia", "capsulas", "4.50", 20, false);
-    }
     private void anadirCafe(String origen, String formato, String precio, Integer stock, Boolean destacado){
         Integer categoriaId;
         Integer gramos;
@@ -75,6 +65,25 @@ public class ProductoService {
         crearProducto(productoCrearDTO);
     }
 
+    public void cargarProductosIniciales(){
+        if(productoRepository.count() == 0){
+            anadirCafe("Brasil", "molido", "8.90", 50, true);
+            anadirCafe("Brasil", "grano", "13.50", 40, true);
+            anadirCafe("Brasil", "capsulas", "5.50", 90, false);
+
+            anadirCafe("Sumatra", "molido", "9.90", 10, true);
+            anadirCafe("Sumatra", "grano", "17.50", 90, false);
+            anadirCafe("Sumatra", "capsulas", "5.50", 15, false);
+
+            anadirCafe("Rwanda", "molido", "10.90", 30, true);
+            anadirCafe("Rwanda", "grano", "12.50", 34, true);
+            anadirCafe("Rwanda", "capsulas", "4.50", 20, false);
+
+            anadirCafe("Colombia", "molido", "10.90", 30, true);
+            anadirCafe("Colombia", "grano", "12.50", 34, true);
+            anadirCafe("Colombia", "capsulas", "4.50", 20, false);
+        }
+    }
 
     //generamos un SKU unico - las tres primeras letras en mayúsculas, con lso gramos que tiene, si no tiene que ponga 0, y el id
     private String generarSku(ProductoCrearDTO dto, int id) {
@@ -96,7 +105,7 @@ public class ProductoService {
     // ver prouctos destacados
     public List<Producto> verDestacados() {
         List<Producto> destacados = new ArrayList<>();
-        for (Producto producto : productos) {
+        for (Producto producto : productoRepository.findAll()) {
             if (producto.isDestacado() && producto.isActivo()) {
                 destacados.add(producto);
             }
@@ -106,7 +115,7 @@ public class ProductoService {
 
     // listamos todos los productos incluidos los retirados
     public List<Producto> listarTodosProductos() {
-            return new ArrayList<>(productos);
+            return productoRepository.findAll();
     }
 
     //Crear producto
@@ -137,46 +146,44 @@ public class ProductoService {
 
         }
 
-        String skuNuevo = generarSku(producto, siguienteId);
         Producto productoNuevo = new Producto();
+        productoNuevo.setSku("TEMP-" + UUID.randomUUID().toString().substring(0, 8));
 
-        productoNuevo.setSku(skuNuevo);
+        Categoria categoria = categoriaRepository.findById(producto.getCategoriaId())
+                        .orElseThrow(() -> new RecursoNoEncontradoException("Categoria no encontrado"));
+
+
         productoNuevo.setNombre(producto.getNombre());
         productoNuevo.setPrecio(producto.getPrecio());
         productoNuevo.setStock(producto.getStock());
-        productoNuevo.setCategoriaId(producto.getCategoriaId());
+        productoNuevo.setCategoria(categoria);
         productoNuevo.setDescripcion(producto.getDescripcion());
         productoNuevo.setImagenUrl(producto.getImagenUrl());
         productoNuevo.setGramos(producto.getGramos());
         productoNuevo.setTipoProducto(producto.getTipoProducto());
         productoNuevo.setFormato(producto.getFormato());
-        productoNuevo.setId(siguienteId++);
         productoNuevo.setActivo(true);
         productoNuevo.setDestacado(producto.isDestacado());
         productoNuevo.setFechaCreacion(LocalDate.now());
 
-        productos.add(productoNuevo);
-        return productoNuevo;
+        Producto guardado = productoRepository.save(productoNuevo);
+        guardado.setSku(generarSku(producto, guardado.getId()));
+
+        return productoRepository.save(guardado);
     }
 
     //buscar producto por ID
     public Producto buscarProductoPorId(Integer id) {
-        if(id == null){
-            return null;
+        if (id == null) {
+            throw new RecursoNoEncontradoException("El producto no existe");
         }
-        for (Producto producto : productos) {
-            if(producto.getId().equals(id)){
-                return producto;
-            }
-
-        }
-        return null;
+        return productoRepository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
     }
 
     //Listamos los productos activos
     public List<Producto> listarProductos() {
         List<Producto> productosActivos = new ArrayList<>();
-        for (Producto producto : productos) {
+        for (Producto producto : productoRepository.findAll()) {
             if (producto.isActivo()) {
                 productosActivos.add(producto);
             }
@@ -206,9 +213,13 @@ public class ProductoService {
         if(producto.getGramos() != null && producto.getGramos() <= 0){
             throw new SolicitudInvalidaException("Los gramos del producto tiene que ser mayor que cero");
         }
+
+        Categoria categoria = categoriaRepository.findById(producto.getCategoriaId())
+                        .orElseThrow(() -> new RecursoNoEncontradoException("Categoria no encontrado"));
+
         existe.setNombre(producto.getNombre());
         existe.setDescripcion(producto.getDescripcion());
-        existe.setCategoriaId(producto.getCategoriaId());
+        existe.setCategoria(categoria);
         existe.setDestacado(producto.isDestacado());
         existe.setPrecio(producto.getPrecio());
         existe.setFormato(producto.getFormato());
@@ -216,7 +227,7 @@ public class ProductoService {
         existe.setImagenUrl(producto.getImagenUrl());
         existe.setGramos(producto.getGramos());
         existe.setTipoProducto(producto.getTipoProducto());
-        return existe;
+        return productoRepository.save(existe);
     }
 
     //retirar producto
@@ -226,6 +237,7 @@ public class ProductoService {
             throw new RecursoNoEncontradoException("El producto no existe o está retirado");
         }
         existe.setActivo(false);
+        productoRepository.save(existe);
         return true;
     }
 
@@ -244,6 +256,7 @@ public class ProductoService {
             throw new ConflictoException("El stock no puede ser negativo");
         }
         encontrado.setStock(nuevoStock);
+        productoRepository.save(encontrado);
         return encontrado.getStock();
     }
 
@@ -254,12 +267,13 @@ public class ProductoService {
             throw new RecursoNoEncontradoException("El producto no existe o ya está activo");
             }
         encontrado.setActivo(true);
+        productoRepository.save(encontrado);
         return true;
     }
 
     public boolean hayProductoEnCategoria(Integer categoriaId) {
-        for (Producto producto : productos) {
-            if(producto.getCategoriaId().equals(categoriaId)){
+        for (Producto producto : productoRepository.findAll()) {
+            if(producto.getCategoria().getId().equals(categoriaId)){
                 return true;
             }
         }
@@ -292,9 +306,9 @@ public class ProductoService {
                 comparador = comparador.reversed();
             }
 
-            List<Producto> resultado = productos.stream()
+            List<Producto> resultado = productoRepository.findAll().stream()
                     .filter(Producto::isActivo)
-                    .filter(producto -> productoFiltroDTO.getCategoriaId() == null || producto.getCategoriaId().equals(productoFiltroDTO.getCategoriaId()))
+                    .filter(producto -> productoFiltroDTO.getCategoriaId() == null || producto.getCategoria().getId().equals(productoFiltroDTO.getCategoriaId()))
                     .filter(producto -> productoFiltroDTO.getQ() == null || producto.getNombre().toLowerCase().contains(productoFiltroDTO.getQ().toLowerCase()) || producto.getDescripcion() != null && producto.getDescripcion().toLowerCase().contains(productoFiltroDTO.getQ().toLowerCase()))
                     .filter(producto -> productoFiltroDTO.getPrecioMin() == null || producto.getPrecio().compareTo(productoFiltroDTO.getPrecioMin()) >= 0)
                     .filter(producto -> productoFiltroDTO.getPrecioMax() == null || producto.getPrecio().compareTo(productoFiltroDTO.getPrecioMax()) <= 0)
